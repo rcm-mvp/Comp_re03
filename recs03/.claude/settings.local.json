@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cp *)",
+      "Bash(mv stsh-parse.h lash-parse.h)",
+      "Bash(mv stsh-parse.cc lash-parse.cc)",
+      "Bash(mv stsh-parse-exception.h lash-parse-exception.h)",
+      "Bash(mv stsh-parse-test.cc lash-parse-test.cc)",
+      "Bash(mv stsh-readline.h lash-readline.h)",
+      "Bash(bison --version)"
+    ]
+  }
+}
