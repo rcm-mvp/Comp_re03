@@ -22,7 +22,17 @@
 #include <signal.h>  // for kill
 #include <setjmp.h>
 #include <sys/wait.h>
+#include <errno.h>
+#include <termios.h>
 using namespace std;
+
+// hand the terminal to pgid. ENOTTY means we don't own the tty (e.g. piped
+// stdin), which the assignment says to ignore. anything else is a real bug.
+static void giveTerminal(pid_t pgid) {
+  if (tcsetpgrp(STDIN_FILENO, pgid) == -1 && errno != ENOTTY) {
+    throw LASHException(string("tcsetpgrp: ") + strerror(errno));
+  }
+}
 
 static LASHJobList joblist; // the one piece of global data we need so signal handlers can access it
 
@@ -92,7 +102,9 @@ static void doFg(const command& cmd) {
   }
   kill(-job.getGroupID(), SIGCONT);
 
+  giveTerminal(job.getGroupID());
   waitForForeground();
+  giveTerminal(getpgrp());
   sigprocmask(SIG_SETMASK, &prev, NULL);
 }
 static void doBg(const command& cmd) {
@@ -249,7 +261,12 @@ static void createJob(const pipeline& p) {
     return;
   }
 
+  giveTerminal(pid);
   waitForForeground();
+  // take the terminal back
+  if (tcsetpgrp(STDIN_FILENO, getpgrp()) == -1 && errno != ENOTTY) {
+    throw LASHException(string("tcsetpgrp: ") + strerror(errno));
+  }
   sigprocmask(SIG_SETMASK, &prev, NULL);
 }
 
